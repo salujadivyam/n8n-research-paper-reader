@@ -1,0 +1,218 @@
+{
+  "name": "summarizer 2",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "f32471e8-7543-4f18-8022-bc44a74ea544",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c83fc128-35e7-4864-b598-539a0cdc1903",
+      "name": "Webhook",
+      "webhookId": "f32471e8-7543-4f18-8022-bc44a74ea544"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-pro",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-pro"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an expert research analyst. I will provide you with a JSON array of research papers.\n\nYour ONLY task is to return a valid JSON array where each object contains a single key \"summary\" with a one-paragraph summary of the paper's abstract. The order of your summaries MUST match the order of the papers in the input data. Do not include any other text or explanation in your response.\n\nHere is the data:\n{{ JSON.stringify($json.body) }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        256,
+        0
+      ],
+      "id": "98bfed5c-9457-45fd-9993-a10516ace9e8",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "VB253wotjuGkjqGr",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "try {\n  // Step 1: Get the Webhook data (could be array or single object)\n  let originalItems = $(\"Webhook\").first().json.body;\n\n  // Ensure it's an array\n  if (!Array.isArray(originalItems)) {\n    originalItems = [originalItems];\n  }\n\n  // Step 2: Get AI summary items (always array of items in n8n)\n  const aiSummaryItems = $input.all();\n\n  // Step 3: Merge data safely\n  const finalItems = originalItems.map((originalItem, index) => {\n    const paper = originalItem.json ? originalItem.json : originalItem; // Handle if already plain object\n    const aiSummary = aiSummaryItems[index]?.json || {};\n\n    return {\n      json: {\n        title: paper.title,\n        id: paper.id,\n        author: paper.author,\n        original_summary: paper.summary,\n        gpt_summary: aiSummary.summary || null,\n      }\n    };\n  });\n\n  // Step 4: Return merged list\n  return finalItems;\n\n} catch (error) {\n  throw new Error(`Merge failed: ${error.message}`);\n}\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        0
+      ],
+      "id": "5d8a4202-ea5d-4ffd-8f2f-102a415cd070",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appl4ixYG9xRNZN8s",
+          "mode": "list",
+          "cachedResultName": "Untitled Base",
+          "cachedResultUrl": "https://airtable.com/appl4ixYG9xRNZN8s"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblG0RH1HfuVQsG3b",
+          "mode": "list",
+          "cachedResultName": "Table 1",
+          "cachedResultUrl": "https://airtable.com/appl4ixYG9xRNZN8s/tblG0RH1HfuVQsG3b"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "TItle": "={{ $json.title }}",
+            "GPT Summary": "={{ $json.gpt_summary }}",
+            "Authors": "={{ $json.author }}",
+            "Original Abstract": "={{ $json.original_summary }}",
+            "ArXiv Link": "={{ $json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "TItle",
+              "displayName": "TItle",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "GPT Summary",
+              "displayName": "GPT Summary",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ArXiv Link",
+              "displayName": "ArXiv Link",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Authors",
+              "displayName": "Authors",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Original Abstract",
+              "displayName": "Original Abstract",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        816,
+        0
+      ],
+      "id": "b793a7de-b1fa-4b7d-b612-9f63c72c61c0",
+      "name": "Create a record",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "aVyaK59oZrWltKVx",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Create a record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "9fc80fa7-ecff-41c1-b14b-dfa73b3d246a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5f630fbddc7e5a69c77ea4452dc078f84649fa63176c7b350746cd984b327d9b"
+  },
+  "id": "J8XHR0menzu7thsT",
+  "tags": []
+}

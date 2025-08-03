@@ -1,0 +1,171 @@
+{
+  "name": "Research finder",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "79a2b42b-6b61-4d88-96f1-879ae66a779e",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "=http://export.arxiv.org/api/query?search_query=all:{{ $node[\"Define Topic\"].json.topic }}&sortBy=relevance&sortOrder=descending&max_results=5",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "04313875-d847-48a1-9e24-e765d0c4b23b",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1f7dff3-03ee-4521-9f7e-03323744b5f2",
+              "name": "topic",
+              "value": "large language models",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "45f11c9a-55c8-4f49-9d18-4c6089a672eb",
+      "name": "Define Topic"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "c742a4c8-502f-4333-9028-891964f180db",
+      "name": "XML"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the entries from the ArXiv feed\nconst entries = $input.item.json.feed.entry;\n\n// Create a clean list of paper objects\nconst papers = entries.map(entry => {\n  // Handle authors which can be a single object or an array\n  let authors = 'No authors listed';\n  if (entry.author) {\n    if (Array.isArray(entry.author)) {\n      authors = entry.author.map(a => a.name).join(', ');\n    } else {\n      authors = entry.author.name;\n    }\n  }\n\n  return {\n    title: entry.title,\n    id: entry.id,\n    summary: entry.summary.replace(/\\n/g, ' '), // Remove newlines from summary\n    author: authors,\n  };\n});\n\n// Return the final list\nreturn papers;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        0
+      ],
+      "id": "90b1d77e-d7f8-48d4-852d-ffd237d2a1dc",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://dv31.app.n8n.cloud/webhook-test/f32471e8-7543-4f18-8022-bc44a74ea544",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "3eb82f2a-3b74-467c-9d4b-96b3ef718a37",
+      "name": "Connects to Flow 2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Define Topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Define Topic": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "XML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "XML": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Connects to Flow 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "617411e4-c67a-4ded-8c58-7351977c21a4",
+  "meta": {
+    "instanceId": "5f630fbddc7e5a69c77ea4452dc078f84649fa63176c7b350746cd984b327d9b"
+  },
+  "id": "hhyR44yeJ7FsscMQ",
+  "tags": []
+}
